@@ -74,6 +74,17 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     }
   };
 
+  const playTrack = track => {
+    activeTrack = track;
+    audio.pause();
+    audio.src = track.dataset.audio;
+    title.textContent = track.dataset.title;
+    player.hidden = false;
+    updateProgress();
+    updateState();
+    return play();
+  };
+
   tracks.forEach(track => {
     track.addEventListener('click', async () => {
       if (track === activeTrack) {
@@ -82,14 +93,7 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
         return;
       }
 
-      activeTrack = track;
-      audio.pause();
-      audio.src = track.dataset.audio;
-      title.textContent = track.dataset.title;
-      player.hidden = false;
-      updateProgress();
-      updateState();
-      await play();
+      await playTrack(track);
     });
   });
 
@@ -116,7 +120,16 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
 
   audio.addEventListener('play', updateState);
   audio.addEventListener('pause', updateState);
-  audio.addEventListener('ended', updateState);
+  audio.addEventListener('ended', () => {
+    if (!audio.ended) return;
+    const nextTrack = activeTrack?.closest('li')?.nextElementSibling?.querySelector('.track[data-audio]');
+    if (nextTrack) {
+      void playTrack(nextTrack);
+    } else {
+      status.textContent = 'finished';
+      updateState();
+    }
+  });
   audio.addEventListener('volumechange', updateVolume);
   audio.addEventListener('loadedmetadata', updateProgress);
   audio.addEventListener('timeupdate', updateProgress);
