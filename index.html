@@ -10,16 +10,21 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/profile.jpg">
   <title>mrjajkes</title>
+  <script>
+    document.documentElement.setAttribute('data-entering', '');
+    setTimeout(() => document.documentElement.removeAttribute('data-entering'), 900);
+  </script>
   <link rel="icon" href="assets/profile.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;600&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/site.css">
-  <link rel="stylesheet" href="css/works-draft.css">
+  <link rel="stylesheet" href="css/works-draft.css?v=3">
 </head>
 
 <body>
+  <div class="site-loading" aria-hidden="true"></div>
   <header class="draft-header">
     <nav class="draft-menu" aria-label="Site">
       <a href="#works" aria-current="page">
@@ -124,7 +129,7 @@
       </section>
     </section>
 
-    <section class="draft-page music-page" id="music" aria-label="Music">
+    <section class="draft-page music-page" id="music" aria-label="Music" hidden>
       <div id="album-library">
         <h1 class="visually-hidden">Music</h1>
         <section class="library-lead" aria-labelledby="cielvern-feature-title">
@@ -540,7 +545,7 @@
       </section>
     </section>
 
-    <section class="draft-page info-page" id="info" aria-labelledby="info-title">
+    <section class="draft-page info-page" id="info" aria-labelledby="info-title" hidden>
       <div class="info-intro" id="index">
         <div class="info-profile">
           <h1 id="info-title">Hey, I&rsquo;m Andry.</h1>
@@ -632,8 +637,8 @@
     <button class="lightbox-nav next" type="button" aria-label="Next image">&rsaquo;</button>
   </dialog>
 
-  <script type="module" src="js/works-draft.js"></script>
-  <script type="module" src="js/site-draft.js"></script>
+  <script type="module" src="js/works-draft.js?v=3"></script>
+  <script type="module" src="js/site-draft.js?v=3"></script>
   <script type="module" src="js/bluesky.js"></script>
   <script type="module" src="js/audio.js"></script>
 </body>

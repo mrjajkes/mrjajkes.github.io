@@ -36,13 +36,15 @@ function choiceCover(choice) {
 }
 
 function resizeCover(from, image) {
-  if (!from || !image || reduceMotion.matches) return;
+  if (!from?.width || !image || reduceMotion.matches || from.bottom <= 0 || from.top >= innerHeight) return;
   const to = image.getBoundingClientRect();
-  if (!from.width || !to.width) return;
+  if (!to.width) return;
 
+  const x = from.left + from.width / 2 - (to.left + to.width / 2);
+  const y = from.top + from.height / 2 - (to.top + to.height / 2);
   coverAnimation = image.animate([
-    { transformOrigin: 'top left', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` },
-    { transformOrigin: 'top left', transform: 'none' }
+    { transformOrigin: 'center', transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
+    { transformOrigin: 'center', transform: 'none' }
   ], { duration: 360, easing: 'cubic-bezier(.2,.72,.24,1)' });
 }
 
@@ -269,3 +271,17 @@ reduceMotion.addEventListener('change', () => {
   detailAnimation?.cancel();
 });
 syncRoute();
+
+const siteRoot = document.documentElement;
+if (siteRoot.hasAttribute('data-entering')) {
+  const openingImages = [...(activeAlbum ?? activePage).querySelectorAll('img')].filter(image => {
+    const rect = image.getBoundingClientRect();
+    return rect.width && rect.bottom > 0 && rect.top < innerHeight;
+  }).slice(0, 4);
+
+  const openingAssets = openingImages.map(image => {
+    image.loading = 'eager';
+    return image.decode();
+  });
+  Promise.allSettled(openingAssets).then(() => siteRoot.removeAttribute('data-entering'));
+}

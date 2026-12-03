@@ -164,9 +164,10 @@
   color: #fff;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (pointer: coarse) {
   .draft-menu {
     display: flex;
+    flex-flow: row nowrap;
     gap: clamp(0.75rem, 4vw, 1.75rem);
     width: 100%;
   }
@@ -176,7 +177,7 @@
   }
 }
 
-@media (min-width: 901px) {
+@media (min-width: 901px) and (not (pointer: coarse)) {
   .works-draft {
     --side-menu: 8rem;
     --side-gap: clamp(1.75rem, 3.5vw, 3rem);
@@ -204,15 +205,55 @@
   }
 }
 
+.site-loading {
+  display: none;
+  position: fixed;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(9rem, 34vw);
+  height: 1px;
+  background: #303039;
+  pointer-events: none;
+}
+
+.works-draft[data-entering] .site-loading {
+  display: block;
+}
+
+.works-draft[data-entering] :is(.draft-header, main) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.works-draft[data-entering] body::before {
+  visibility: hidden;
+}
+
+.site-loading::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  background: #dedde5;
+  content: "";
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .draft-menu {
-    animation: draft-menu-enter 330ms var(--ease) both;
+  .works-draft :is(.draft-header, main) {
+    transition: opacity 180ms ease-out;
+  }
+
+  .site-loading {
+    animation: show-loading-line 1ms 120ms both;
+  }
+
+  .site-loading::after {
+    animation: loading-line 700ms ease-in-out infinite alternate;
   }
 }
 
-@keyframes draft-menu-enter {
-  from { opacity: 0.45; translate: -10px 0; }
-  to { opacity: 1; translate: 0 0; }
+@keyframes show-loading-line {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .draft-page {
@@ -484,6 +525,11 @@
   grid-template-columns: minmax(0, var(--lead-width)) minmax(0, 1fr);
   align-items: start;
   gap: var(--album-gap);
+}
+
+.album-layout > .album-cover {
+  justify-self: center;
+  width: min(100%, 30rem);
 }
 
 .album-content h2 {
@@ -794,21 +840,22 @@
 
 .audio-player[data-buffering] .audio-seek::after {
   position: absolute;
-  inset: calc(50% - 1px) 0 auto;
+  inset: calc(50% - 1px) auto auto 0;
+  width: 25%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--seek-accent), transparent) 0 0 / 55% 100% no-repeat;
+  background: var(--seek-accent);
   pointer-events: none;
   content: "";
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .audio-player[data-buffering] .audio-seek::after {
-    animation: audio-buffering 950ms ease-in-out infinite alternate;
+    animation: loading-line 700ms ease-in-out infinite alternate;
   }
 }
 
-@keyframes audio-buffering {
-  to { background-position: 100% 0; }
+@keyframes loading-line {
+  to { transform: translateX(300%); }
 }
 
 .works-draft #audio-volume {
@@ -817,9 +864,9 @@
 
 .works-draft :is(.audio-progress, #audio-volume) {
   appearance: none;
-  height: 1.5rem;
+  height: var(--range-height, 1.5rem);
   margin: 0;
-  background: linear-gradient(to right, var(--seek-accent) var(--range-fill), #4a5059 var(--range-fill)) center / 100% 2px no-repeat;
+  background: linear-gradient(to right, var(--seek-accent) var(--range-fill), #4a5059 var(--range-fill)) center / 100% var(--range-track-height, 2px) no-repeat;
   cursor: pointer;
 }
 
@@ -934,6 +981,7 @@
 
   .album-cover {
     grid-area: 1 / 1 / span 2;
+    align-self: center;
   }
 
   .album-layout:has(.album-meta) .album-cover {
@@ -959,34 +1007,46 @@
     gap: 0.4rem;
   }
 
+}
+
+@media (max-width: 680px), (pointer: coarse) {
   .player-deck {
-    grid-template-columns: minmax(0, 1fr) 2rem auto;
-    gap: 0 0.35rem;
-    padding-top: 0.35rem;
+    grid-template-columns: minmax(0, 1fr) 2.75rem minmax(5.5rem, auto);
+    grid-template-areas:
+      "release transport transport"
+      "seek seek time";
+    gap: 0 0.4rem;
+    padding-block: 0.3rem 0.15rem;
+  }
+
+  .player-release {
+    grid-area: release;
   }
 
   .audio-seek {
-    grid-column: 1 / 3;
-    grid-row: 2;
+    --range-height: 2rem;
+    --range-track-height: 3px;
+    grid-area: seek;
   }
 
   .works-draft .audio-time {
-    grid-area: 2 / 3;
+    grid-area: time;
+    min-width: 0;
     justify-self: end;
+    white-space: nowrap;
   }
 
   .works-draft .audio-volume {
-    grid-area: 1 / 2;
-    grid-template-columns: 2rem;
-    width: auto;
+    display: none;
   }
 
   .works-draft .player-transport {
-    grid-area: 1 / 3;
+    grid-area: transport;
+    justify-self: end;
   }
 
-  .works-draft .audio-volume input {
-    display: none;
+  .audio-skip {
+    width: 2.75rem;
   }
 }
 

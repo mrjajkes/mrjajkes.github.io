@@ -62,12 +62,11 @@ const collectionEntrance = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     collectionEntrance.unobserve(entry.target);
-    if (reducedMotion.matches) continue;
+    if (reducedMotion.matches || document.documentElement.hasAttribute('data-entering')) continue;
 
-    const first = entry.target === document.querySelector('.works-group');
-    const group = first ? entry.target.querySelector('.grid') : entry.target;
+    const group = entry.target;
     group.animate([
-      { opacity: 0.45, transform: `translateY(${first ? 12 : 16}px)` },
+      { opacity: 0.45, transform: 'translateY(16px)' },
       { opacity: 1, transform: 'none' }
     ], { duration: first ? 380 : 330, easing: 'cubic-bezier(.2,.72,.24,1)' });
   }
