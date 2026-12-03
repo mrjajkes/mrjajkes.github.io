@@ -250,8 +250,8 @@ cielvernControl.addEventListener('click', () => {
   const track = tracksBySource.get(audio.src);
   const current = !audio.ended && cielvernAlbum.contains(track);
 
-  if (current && !audio.paused) {
-    audio.pause();
+  if (current && track.getAttribute('aria-pressed') === 'true') {
+    track.click();
     return;
   }
 
@@ -261,17 +261,16 @@ cielvernControl.addEventListener('click', () => {
 });
 
 function syncCielvernControl() {
-  const current = !audio.ended && cielvernAlbum.contains(tracksBySource.get(audio.src));
-  const playing = current && !audio.paused;
+  const track = tracksBySource.get(audio.src);
+  const current = !audio.ended && cielvernAlbum.contains(track);
+  const playing = current && track.getAttribute('aria-pressed') === 'true';
   cielvernPlaySymbol.toggleAttribute('hidden', playing);
   cielvernPauseSymbol.toggleAttribute('hidden', !playing);
   cielvernControl.setAttribute('aria-label',
     playing ? 'Pause Cielvern' : current ? 'Resume Cielvern' : 'Play Cielvern from the first track');
 }
 
-for (const event of ['play', 'pause', 'ended', 'loadstart']) {
-  audio.addEventListener(event, syncCielvernControl);
-}
+player.addEventListener('playbackchange', syncCielvernControl);
 
 let playingTrack;
 const skipButtons = [...player.querySelectorAll('.audio-skip')];

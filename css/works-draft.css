@@ -923,6 +923,7 @@
 .works-draft .audio-progress {
   display: block;
   width: 100%;
+  touch-action: pan-y;
 }
 
 .audio-player[data-buffering] .audio-seek::after {

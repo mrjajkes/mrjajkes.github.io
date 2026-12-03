@@ -23,9 +23,11 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     mute && volumeOn && volumeOff && time) {
   let activeTrack = null;
   let playRequest = 0;
+  let scrub = null;
   let scrubPosition = null;
   let seekPosition = null;
-  let waiting = false;
+  let seekTimer;
+  let resumeAfterScrub = false;
   let failed = false;
   let bufferingTimer;
 
@@ -47,8 +49,10 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   };
 
+  const isPlaying = () => resumeAfterScrub || !audio.paused;
+
   const updateState = () => {
-    const playing = !audio.paused;
+    const playing = isPlaying();
     const label = playing ? 'Pause current track' : 'Play current track';
     if (toggle.getAttribute('aria-label') !== label || !toggleIcon.querySelector('svg')) {
       setPlaybackIcon(toggleIcon, playing);
@@ -61,6 +65,7 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
       track.setAttribute('aria-pressed', String(current));
       setPlaybackIcon(track.querySelector('.track-action'), current);
     }
+    player.dispatchEvent(new Event('playbackchange'));
   };
 
   const updateVolume = () => {
@@ -96,13 +101,13 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     const text = failed ? 'Press play to retry'
       : player.hasAttribute('data-buffering') ? 'Loading'
       : audio.ended ? 'Finished'
-      : activeTrack && audio.paused ? 'Paused' : '';
+      : activeTrack && !isPlaying() ? 'Paused' : '';
     if (status.textContent !== text) status.textContent = text;
   };
 
   const updateBuffering = () => {
-    const busy = activeTrack && !failed && (seekPosition !== null || audio.seeking ||
-      (!audio.paused && (waiting || audio.readyState < audio.HAVE_FUTURE_DATA)));
+    const busy = activeTrack && scrub?.track !== activeTrack && !failed &&
+      (seekPosition !== null || audio.seeking || (isPlaying() && audio.readyState < audio.HAVE_FUTURE_DATA));
 
     if (!busy) {
       clearTimeout(bufferingTimer);
@@ -119,15 +124,29 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
   };
 
   const commitSeek = () => {
-    const duration = trackDuration();
-    if (seekPosition === null || !duration || audio.error) return;
+    if (scrub?.track === activeTrack) return;
 
-    const target = duration * seekPosition / 100;
-    for (let i = 0; i < audio.seekable.length; i++) {
-      if (target + 0.1 < audio.seekable.start(i) || target - 0.1 > audio.seekable.end(i)) continue;
-      audio.currentTime = Math.min(audio.seekable.end(i), Math.max(audio.seekable.start(i), target));
-      seekPosition = null;
-      break;
+    if (seekPosition !== null) {
+      const duration = trackDuration();
+      if (!duration || audio.error) return;
+
+      const target = duration * seekPosition / 100;
+      const ranges = audio.seekable;
+      for (let i = 0; i < ranges.length; i++) {
+        const start = ranges.start(i);
+        const end = ranges.end(i);
+        if (target + 0.1 < start || target - 0.1 > end) continue;
+
+        audio.currentTime = Math.min(end, Math.max(start, target));
+        seekPosition = null;
+        break;
+      }
+      if (seekPosition !== null) return;
+    }
+
+    if (resumeAfterScrub) {
+      resumeAfterScrub = false;
+      if (!failed) void play();
     }
   };
 
@@ -154,9 +173,10 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
 
   const playTrack = track => {
     activeTrack = track;
+    clearTimeout(seekTimer);
     scrubPosition = null;
     seekPosition = null;
-    waiting = false;
+    resumeAfterScrub = false;
     audio.src = track.dataset.audio;
     title.textContent = track.dataset.title;
     player.hidden = false;
@@ -166,6 +186,12 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
 
   const togglePlayback = () => {
     if (!activeTrack) return;
+    if (scrub?.track === activeTrack || resumeAfterScrub) {
+      resumeAfterScrub = !resumeAfterScrub && !failed;
+      updateState();
+      updateBuffering();
+      return;
+    }
     if (audio.paused || audio.error || failed) {
       void play();
     } else {
@@ -183,23 +209,47 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
 
   toggle.addEventListener('click', togglePlayback);
 
+  progress.addEventListener('pointerdown', event => {
+    if (!activeTrack || scrub || event.button !== 0) return;
+    clearTimeout(seekTimer);
+    scrub = { id: event.pointerId, track: activeTrack };
+    scrubPosition = null;
+    resumeAfterScrub = isPlaying() && !audio.ended && !failed;
+    if (resumeAfterScrub) audio.pause();
+    updateBuffering();
+  });
+
   progress.addEventListener('input', () => {
-    scrubPosition = Number(progress.value);
+    if (!scrub || scrub.track === activeTrack) scrubPosition = Number(progress.value);
     updateProgress();
   });
 
-  progress.addEventListener('change', () => {
-    seekPosition = Number(progress.value);
+  const seekToPreview = () => {
+    seekPosition = scrubPosition ?? seekPosition;
     scrubPosition = null;
     commitSeek();
     updateProgress();
     updateBuffering();
+  };
+
+  progress.addEventListener('change', () => {
+    if (scrub || scrubPosition === null) return;
+    // Key repeat should move the preview immediately and seek once after the last step.
+    clearTimeout(seekTimer);
+    seekTimer = setTimeout(seekToPreview, 100);
   });
 
-  progress.addEventListener('pointercancel', () => {
-    scrubPosition = null;
-    updateProgress();
-  });
+  const endScrub = event => {
+    if (!scrub || (event.type !== 'blur' && event.pointerId !== scrub.id)) return;
+    const sameTrack = scrub.track === activeTrack;
+    scrub = null;
+    if (!sameTrack) return;
+    if (event.type !== 'pointerup') scrubPosition = null;
+    seekToPreview();
+  };
+  window.addEventListener('pointerup', endScrub);
+  window.addEventListener('pointercancel', endScrub);
+  window.addEventListener('blur', endScrub);
 
   volume.addEventListener('input', () => {
     audio.volume = Number(volume.value);
@@ -215,33 +265,28 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     audio.muted = !audio.muted;
   });
 
-  for (const event of ['play', 'pause', 'loadstart', 'seeking', 'seeked', 'stalled']) {
+  for (const event of ['play', 'pause', 'loadstart']) {
     audio.addEventListener(event, () => {
       updateState();
       updateBuffering();
     });
   }
-  audio.addEventListener('waiting', () => {
-    waiting = !audio.paused;
-    updateBuffering();
-  });
-  audio.addEventListener('playing', () => {
-    waiting = false;
-    updateBuffering();
-  });
+  for (const event of ['waiting', 'playing', 'seeking', 'seeked', 'stalled']) {
+    audio.addEventListener(event, updateBuffering);
+  }
   audio.addEventListener('error', () => {
     if (!audio.error) return;
     failed = true;
+    resumeAfterScrub = false;
     updateState();
     updateBuffering();
   });
   audio.addEventListener('ended', () => {
-    if (!audio.ended) return;
+    if (!audio.ended || scrub?.track === activeTrack) return;
     const nextTrack = activeTrack?.closest('li')?.nextElementSibling?.querySelector('.track[data-audio]');
     if (nextTrack) {
       void playTrack(nextTrack);
     } else {
-      waiting = false;
       seekPosition = null;
       updateState();
       updateBuffering();
