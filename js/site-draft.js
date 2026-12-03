@@ -5,6 +5,9 @@ const links = [...menu.querySelectorAll('a')];
 const pages = links.map(link => document.querySelector(link.hash));
 const music = document.querySelector('#music');
 const library = document.querySelector('#album-library');
+const libraryFeature = library.querySelector('.library-lead');
+const libraryShelves = library.querySelector('.library-shelves');
+const siteRoot = document.documentElement;
 const albums = [...music.querySelectorAll('.album-detail')];
 const choices = [...music.querySelectorAll('button.album-choice')];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,11 +27,45 @@ let activeChoice;
 let openingChoice;
 let lastHash;
 let libraryPosition = 0;
+let libraryEntranceStarted = false;
 let pageAnimation;
 let coverAnimation;
 let detailAnimation;
 
 history.scrollRestoration = 'manual';
+
+function decodeVisibleImages(container) {
+  const openingImages = [...container.querySelectorAll('img')].filter(image => {
+    const rect = image.getBoundingClientRect();
+    return rect.width && rect.bottom > 0 && rect.top < innerHeight;
+  }).slice(0, compactMotion.matches ? 3 : 4);
+
+  return Promise.allSettled(openingImages.map(image => {
+    image.loading = 'eager';
+    return image.decode();
+  }));
+}
+
+function after(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function revealMusicLibrary() {
+  if (libraryEntranceStarted) return;
+  libraryEntranceStarted = true;
+
+  const animate = !reduceMotion.matches;
+  const shelvesReady = animate
+    ? Promise.race([decodeVisibleImages(libraryShelves), after(420)])
+    : null;
+
+  if (animate) await Promise.race([decodeVisibleImages(libraryFeature), after(300)]);
+  library.removeAttribute('data-awaiting-feature');
+  if (activePage === music && !activeAlbum) siteRoot.removeAttribute('data-entering');
+
+  if (animate) await Promise.all([shelvesReady, after(150)]);
+  library.removeAttribute('data-awaiting-shelves');
+}
 
 function scrollToPosition(top) {
   window.scrollTo({ top, behavior: 'instant' });
@@ -141,6 +178,8 @@ function syncRoute() {
   activeAlbum = nextAlbum;
   activeChoice = nextChoice;
 
+  if (activePage === music && !activeAlbum) void revealMusicLibrary();
+
   if (changedPage) {
     updatesObserver?.disconnect();
     if (nextPage.id === 'info') {
@@ -209,8 +248,16 @@ const cielvernFirstTrack = cielvernAlbum.querySelector('.track[data-audio]');
 
 cielvernControl.addEventListener('click', () => {
   const track = tracksBySource.get(audio.src);
-  if (!audio.ended && cielvernAlbum.contains(track)) track.click();
-  else cielvernFirstTrack.click();
+  const current = !audio.ended && cielvernAlbum.contains(track);
+
+  if (current && !audio.paused) {
+    audio.pause();
+    return;
+  }
+
+  (current ? track : cielvernFirstTrack).click();
+  openingChoice = cielvernControl;
+  navigate(`#${cielvernAlbum.id}`, { fromLibrary: true });
 });
 
 function syncCielvernControl() {
@@ -260,12 +307,6 @@ for (const event of ['loadstart', 'play']) {
   audio.addEventListener(event, updatePlayback);
 }
 
-function updateVolumeMeter() {
-  player.style.setProperty('--volume-level', `${audio.muted ? 0 : audio.volume * 100}%`);
-}
-
-audio.addEventListener('volumechange', updateVolumeMeter);
-updateVolumeMeter();
 playerRelease.addEventListener('click', event => {
   if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
@@ -281,16 +322,6 @@ reduceMotion.addEventListener('change', () => {
 });
 syncRoute();
 
-const siteRoot = document.documentElement;
-if (siteRoot.hasAttribute('data-entering')) {
-  const openingImages = [...(activeAlbum ?? activePage).querySelectorAll('img')].filter(image => {
-    const rect = image.getBoundingClientRect();
-    return rect.width && rect.bottom > 0 && rect.top < innerHeight;
-  }).slice(0, compactMotion.matches ? 3 : 4);
-
-  const openingAssets = openingImages.map(image => {
-    image.loading = 'eager';
-    return image.decode();
-  });
-  Promise.allSettled(openingAssets).then(() => siteRoot.removeAttribute('data-entering'));
+if (siteRoot.hasAttribute('data-entering') && (activePage !== music || activeAlbum)) {
+  decodeVisibleImages(activeAlbum ?? activePage).then(() => siteRoot.removeAttribute('data-entering'));
 }

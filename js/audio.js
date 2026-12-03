@@ -70,6 +70,7 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     volumeOn.hidden = muted;
     volumeOff.hidden = !muted;
     volume.value = String(audio.volume);
+    volume.style.setProperty('--range-fill', `${muted ? 0 : audio.volume * 100}%`);
   };
 
   const trackDuration = () =>
@@ -79,9 +80,16 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     const duration = trackDuration();
     const requested = scrubPosition ?? seekPosition;
     const elapsed = requested === null ? (duration ? audio.currentTime : 0) : duration * requested / 100;
-    progress.value = String(requested ?? (duration ? elapsed / duration * 100 : 0));
-    player.style.setProperty('--elapsed', `${progress.value}%`);
-    time.value = `${formatTime(elapsed)} / ${formatTime(duration)}`;
+    const percent = requested ?? (duration ? elapsed / duration * 100 : 0);
+    const position = String(Math.round(percent * 10) / 10);
+    const fill = `${position}%`;
+    const clock = `${formatTime(elapsed)} / ${formatTime(duration)}`;
+
+    if (progress.value !== position) progress.value = position;
+    if (progress.style.getPropertyValue('--range-fill') !== fill) {
+      progress.style.setProperty('--range-fill', fill);
+    }
+    if (time.value !== clock) time.value = clock;
   };
 
   const updateStatus = () => {
