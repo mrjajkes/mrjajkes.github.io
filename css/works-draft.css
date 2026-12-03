@@ -164,6 +164,18 @@
   color: #fff;
 }
 
+@media (max-width: 900px) {
+  .draft-menu {
+    display: flex;
+    gap: clamp(0.75rem, 4vw, 1.75rem);
+    width: 100%;
+  }
+
+  .draft-menu a {
+    min-width: 2.75rem;
+  }
+}
+
 @media (min-width: 901px) {
   .works-draft {
     --side-menu: 8rem;
@@ -908,15 +920,43 @@
   }
 
   .album-layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, clamp(5.5rem, 31vw, 10.5rem)) minmax(0, 1fr);
+    gap: 0.3rem 0.9rem;
   }
 
-  .works-draft {
-    --lead-width: min(100%, 22rem);
+  .album-content {
+    display: contents;
+  }
+
+  .album-content > * {
+    grid-column: 2;
   }
 
   .album-cover {
-    width: var(--lead-width);
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .album-layout:has(.album-meta) .album-cover {
+    grid-row-end: span 3;
+  }
+
+  .album-content h2 {
+    font-size: clamp(1.3rem, 5vw, 2rem);
+  }
+
+  .album-content .album-meta,
+  .album-content .album-links {
+    margin-block: 0.2rem;
+  }
+
+  .album-content .track-list {
+    grid-column: 1 / -1;
+    margin-top: 0.9rem;
+  }
+
+  .album-content .track {
+    grid-template-columns: 1.2rem 1.4rem minmax(0, 1fr) auto;
+    gap: 0.4rem;
   }
 
   .player-deck {
