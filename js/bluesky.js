@@ -2,11 +2,12 @@ import { register, open } from './lightbox.js';
 import { observeReveals } from './main.js';
 
 const HANDLE = 'mrjajkes.bsky.social';
+const HIDDEN_POST = '3mzezezf2jk23';
 const ENDPOINT =
   'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' +
   `?actor=${HANDLE}&limit=18&filter=posts_with_media`;
 
-const CACHE_KEY = 'bsky:feed:v1';
+const CACHE_KEY = 'bsky:feed:v2';
 const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 const WANTED = 12;
 
@@ -85,10 +86,12 @@ function toItem(entry) {
   if (entry.reason) return null;
 
   const post = entry.post;
+  const rkey = post.uri.split('/').pop();
+  if (rkey === HIDDEN_POST) return null;
+
   const media = readMedia(post.embed);
   if (!media) return null;
 
-  const rkey = post.uri.split('/').pop();
   const url = `https://bsky.app/profile/${HANDLE}/post/${rkey}`;
   const createdAt = post.record?.createdAt ?? post.indexedAt;
 
