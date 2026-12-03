@@ -1,3 +1,5 @@
+import './main.js?v=4';
+
 const menu = document.querySelector('.draft-menu');
 const links = [...menu.querySelectorAll('a')];
 const pages = links.map(link => document.querySelector(link.hash));
@@ -6,6 +8,7 @@ const library = document.querySelector('#album-library');
 const albums = [...music.querySelectorAll('.album-detail')];
 const choices = [...music.querySelectorAll('button.album-choice')];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compactMotion = matchMedia('(max-width: 680px), (pointer: coarse)');
 const positions = new Map();
 const updatesGrid = document.querySelector('#info #feed-grid');
 const updatesObserver = updatesGrid && 'IntersectionObserver' in window
@@ -45,7 +48,7 @@ function resizeCover(from, image) {
   coverAnimation = image.animate([
     { transformOrigin: 'center', transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` },
     { transformOrigin: 'center', transform: 'none' }
-  ], { duration: 360, easing: 'cubic-bezier(.2,.72,.24,1)' });
+  ], { duration: compactMotion.matches ? 170 : 260, easing: 'cubic-bezier(.2,.72,.24,1)' });
 }
 
 function syncRoute() {
@@ -110,22 +113,22 @@ function syncRoute() {
     scrollToPosition(positions.get(nextPage) ?? 0);
   }
 
-  if (changedPage && activePage && !reduceMotion.matches) {
+  if (changedPage && activePage && !reduceMotion.matches && !compactMotion.matches) {
     const direction = Math.sign(pages.indexOf(nextPage) - pages.indexOf(activePage));
     pageAnimation = nextPage.animate([
-      { transform: `translateX(${direction * 20}px)` },
+      { transform: `translateX(${direction * 12}px)` },
       { transform: 'none' }
-    ], { duration: 240, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    ], { duration: 160, easing: 'cubic-bezier(.2,.75,.25,1)' });
   }
 
   if (nextAlbum && movedAlbum) {
     nextAlbum.querySelector('.album-back').focus({ preventScroll: true });
     resizeCover(fromCover, nextAlbum.querySelector('.album-cover'));
-    if (!reduceMotion.matches) {
+    if (!reduceMotion.matches && !compactMotion.matches) {
       detailAnimation = nextAlbum.querySelector('.album-content').animate([
         { opacity: 0.4, transform: 'translateX(10px)' },
         { opacity: 1, transform: 'none' }
-      ], { duration: 230, easing: 'ease-out' });
+      ], { duration: 160, easing: 'ease-out' });
     }
   } else if (previousChoice && nextPage === music && movedAlbum) {
     previousChoice.focus({ preventScroll: true });
@@ -138,11 +141,17 @@ function syncRoute() {
   activeAlbum = nextAlbum;
   activeChoice = nextChoice;
 
-  if (changedPage && updatesObserver) {
-    updatesObserver.disconnect();
+  if (changedPage) {
+    updatesObserver?.disconnect();
     if (nextPage.id === 'info') {
-      updatesGrid.setAttribute('data-dimmed', '');
-      updatesObserver.observe(updatesGrid);
+      if (updatesObserver) {
+        updatesGrid.setAttribute('data-dimmed', '');
+        updatesObserver.observe(updatesGrid);
+      }
+      import('./bluesky.js?v=4').catch(() => {
+        updatesGrid.textContent = 'Updates are unavailable.';
+        updatesGrid.setAttribute('aria-busy', 'false');
+      });
     }
   }
 }
@@ -277,7 +286,7 @@ if (siteRoot.hasAttribute('data-entering')) {
   const openingImages = [...(activeAlbum ?? activePage).querySelectorAll('img')].filter(image => {
     const rect = image.getBoundingClientRect();
     return rect.width && rect.bottom > 0 && rect.top < innerHeight;
-  }).slice(0, 4);
+  }).slice(0, compactMotion.matches ? 3 : 4);
 
   const openingAssets = openingImages.map(image => {
     image.loading = 'eager';

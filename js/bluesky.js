@@ -1,5 +1,5 @@
-import { register, open } from './lightbox.js';
-import { observeReveals } from './main.js';
+import { register, open } from './lightbox.js?v=4';
+import { observeReveals } from './main.js?v=4';
 
 const HANDLE = 'mrjajkes.bsky.social';
 const HIDDEN_POST = '3mzezezf2jk23';

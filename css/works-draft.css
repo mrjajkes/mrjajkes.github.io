@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Chivo";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: optional;
+  src: url("../assets/fonts/chivo-latin.woff2") format("woff2");
+}
+
 .works-draft {
   --void: #08090b;
   --surface: #141518;
@@ -239,7 +247,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .works-draft :is(.draft-header, main) {
-    transition: opacity 180ms ease-out;
+    transition: opacity 120ms ease-out;
   }
 
   .site-loading {

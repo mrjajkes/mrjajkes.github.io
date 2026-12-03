@@ -27,13 +27,16 @@ function paint(index) {
 
   const item = items[active.index];
   const stamp = ++token;
-  image.src = item.thumb;
+  const source = active.index === active.source ? opener?.querySelector('img')?.currentSrc : '';
+  const thumb = source || item.thumb;
+  image.loading = 'eager';
+  image.src = thumb;
   image.alt = item.alt;
   caption.textContent =
     `${String(active.index + 1).padStart(2, '0')} / ` +
     `${String(items.length).padStart(2, '0')} · ${item.title}`;
 
-  if (item.full && item.full !== item.thumb) {
+  if (item.full && new URL(item.full, document.baseURI).href !== thumb) {
     const hires = new Image();
     hires.decoding = 'async';
     hires.onload = () => {

@@ -1,5 +1,6 @@
 const tiles = [...document.querySelectorAll('#works .tile')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compactMotion = matchMedia('(max-width: 680px), (pointer: coarse)');
 const directions = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -62,11 +63,11 @@ const collectionEntrance = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     collectionEntrance.unobserve(entry.target);
-    if (reducedMotion.matches || document.documentElement.hasAttribute('data-entering')) continue;
+    if (reducedMotion.matches || compactMotion.matches || document.documentElement.hasAttribute('data-entering')) continue;
 
     const group = entry.target;
     group.animate([
-      { opacity: 0.45, transform: 'translateY(16px)' },
+      { opacity: 0.45, transform: 'translateY(9px)' },
       { opacity: 1, transform: 'none' }
     ], { duration: first ? 380 : 330, easing: 'cubic-bezier(.2,.72,.24,1)' });
   }

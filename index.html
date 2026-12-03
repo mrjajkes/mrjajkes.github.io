@@ -12,15 +12,16 @@
   <title>mrjajkes</title>
   <script>
     document.documentElement.setAttribute('data-entering', '');
-    setTimeout(() => document.documentElement.removeAttribute('data-entering'), 900);
+    const compact = matchMedia('(max-width: 680px), (pointer: coarse)').matches;
+    setTimeout(() => document.documentElement.removeAttribute('data-entering'), compact ? 520 : 690);
   </script>
   <link rel="icon" href="assets/profile.jpg" type="image/jpeg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;600&display=optional" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/chivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/site.css">
-  <link rel="stylesheet" href="css/works-draft.css?v=3">
+  <link rel="stylesheet" href="css/works-draft.css?v=4">
+  <link rel="modulepreload" href="js/main.js?v=4">
+  <link rel="modulepreload" href="js/lightbox.js?v=4">
 </head>
 
 <body>
@@ -49,15 +50,15 @@
         </h2>
         <div class="grid grid-cielvern">
           <button class="tile wide" type="button" style="--ar:2867/1613" data-image="assets/art/7046b9c5_original.jpg" data-title="Three">
-            <img src="assets/art/7046b9c5_original.jpg" alt="Three silhouetted figures against a purple industrial skyline" width="2867" height="1613" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/7046b9c5_original-640.webp" srcset="assets/art/thumbs/7046b9c5_original-640.webp 640w, assets/art/thumbs/7046b9c5_original-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Three silhouetted figures against a purple industrial skyline" width="2867" height="1613" loading="lazy" decoding="async">
           </button>
 
           <button class="tile wide" type="button" style="--ar:1919/1080" data-image="assets/art/b1aa7b62_original.jpg" data-title="Dyspnea">
-            <img src="assets/art/b1aa7b62_original.jpg" alt="Technician lit in red" width="1919" height="1080" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/b1aa7b62_original-640.webp" srcset="assets/art/thumbs/b1aa7b62_original-640.webp 640w, assets/art/thumbs/b1aa7b62_original-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Technician lit in red" width="1919" height="1080" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:772/1342" data-image="assets/art/cielvern_tower.jpg" data-title="Cielvern Tower">
-            <img src="assets/art/cielvern_tower.jpg" alt="Pixel art of a brutalist monolithic tower with paper flyers in Cielvern" width="772" height="1342" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/cielvern_tower-640.webp" srcset="assets/art/thumbs/cielvern_tower-640.webp 640w, assets/art/thumbs/cielvern_tower-772.webp 772w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Pixel art of a brutalist monolithic tower with paper flyers in Cielvern" width="772" height="1342" loading="lazy" decoding="async">
           </button>
         </div>
       </section>
@@ -68,47 +69,47 @@
         </h2>
         <div class="grid grid-stagger">
           <button class="tile" type="button" style="--ar:1796/2117" data-image="assets/art/f30b024a_original.jpg" data-title="Rejjau">
-            <img src="assets/art/f30b024a_original.jpg" alt="Rejjau, character portrait" width="1796" height="2117" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/f30b024a_original-640.webp" srcset="assets/art/thumbs/f30b024a_original-640.webp 640w, assets/art/thumbs/f30b024a_original-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Rejjau, character portrait" width="1796" height="2117" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:2155/2976" data-image="assets/art/dfd2314e_original.jpg" data-title="Captain">
-            <img src="assets/art/dfd2314e_original.jpg" alt="White feline captain in a blue and gold dress uniform against a city window" width="2155" height="2976" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/dfd2314e_original-640.webp" srcset="assets/art/thumbs/dfd2314e_original-640.webp 640w, assets/art/thumbs/dfd2314e_original-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="White feline captain in a blue and gold dress uniform against a city window" width="2155" height="2976" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:852/1106" data-image="assets/art/c483ec0b_original.jpg" data-title="Kell Ashen -- Junior Researcher">
-            <img src="assets/art/c483ec0b_original.jpg" alt="Kell Ashen, junior researcher, character portrait" width="852" height="1106" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/c483ec0b_original-640.webp" srcset="assets/art/thumbs/c483ec0b_original-640.webp 640w, assets/art/thumbs/c483ec0b_original-852.webp 852w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Kell Ashen, junior researcher, character portrait" width="852" height="1106" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:1537/2133" data-image="assets/art/nill_colemann.jpg" data-title="Nill Colemann -- Anomalist">
-            <img src="assets/art/nill_colemann.jpg" alt="Nill Colemann, crimson moth anomalist character portrait" width="1537" height="2133" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/nill_colemann-640.webp" srcset="assets/art/thumbs/nill_colemann-640.webp 640w, assets/art/thumbs/nill_colemann-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Nill Colemann, crimson moth anomalist character portrait" width="1537" height="2133" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:1045/1453" data-image="assets/art/norton_highflyer.jpg" data-title="Norton Highflyer">
-            <img src="assets/art/norton_highflyer.jpg" alt="Norton Highflyer, moth character portrait in a lab coat" width="1045" height="1453" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/norton_highflyer-640.webp" srcset="assets/art/thumbs/norton_highflyer-640.webp 640w, assets/art/thumbs/norton_highflyer-1045.webp 1045w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Norton Highflyer, moth character portrait in a lab coat" width="1045" height="1453" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:716/1003" data-image="assets/art/1e4db667_original.jpg" data-title="Lawyer">
-            <img src="assets/art/1e4db667_original.jpg" alt="Many-eyed arachnid character in a suit and tie" width="716" height="1003" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/1e4db667_original-640.webp" srcset="assets/art/thumbs/1e4db667_original-640.webp 640w, assets/art/thumbs/1e4db667_original-716.webp 716w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Many-eyed arachnid character in a suit and tie" width="716" height="1003" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:1042/1218" data-image="assets/art/5386f222_original.jpg" data-title="Ryeversi">
-            <img src="assets/art/5386f222_original.jpg" alt="Ryeversi character portrait in red and gold lighting" width="1042" height="1218" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/5386f222_original-640.webp" srcset="assets/art/thumbs/5386f222_original-640.webp 640w, assets/art/thumbs/5386f222_original-1042.webp 1042w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Ryeversi character portrait in red and gold lighting" width="1042" height="1218" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:837/1056" data-image="assets/art/911a57db_original.jpg" data-title="Merc">
-            <img src="assets/art/911a57db_original.jpg" alt="Mercenary character portrait" width="837" height="1056" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/911a57db_original-640.webp" srcset="assets/art/thumbs/911a57db_original-640.webp 640w, assets/art/thumbs/911a57db_original-837.webp 837w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Mercenary character portrait" width="837" height="1056" loading="lazy" decoding="async">
           </button>
 
           <button class="tile" type="button" style="--ar:2006/2490" data-image="assets/art/ryland.jpg" data-title="Ryland -- Psychologist">
-            <img src="assets/art/ryland.jpg" alt="Ryland, psychologist character portrait with painterly textures and laurel headpiece" width="2006" height="2490" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/ryland-640.webp" srcset="assets/art/thumbs/ryland-640.webp 640w, assets/art/thumbs/ryland-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Ryland, psychologist character portrait with painterly textures and laurel headpiece" width="2006" height="2490" loading="lazy" decoding="async">
           </button>
 
           <button class="tile wide" type="button" style="--ar:1175/874" data-image="assets/art/4a42ffe6_original.jpg" data-title="Detective">
-            <img src="assets/art/4a42ffe6_original.jpg" alt="Detective character study" width="1175" height="874" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/4a42ffe6_original-640.webp" srcset="assets/art/thumbs/4a42ffe6_original-640.webp 640w, assets/art/thumbs/4a42ffe6_original-1175.webp 1175w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Detective character study" width="1175" height="874" loading="lazy" decoding="async">
           </button>
 
           <button class="tile wide" type="button" style="--ar:1561/858" data-image="assets/art/790ee344_original.jpg" data-title="Mothman">
-            <img src="assets/art/790ee344_original.jpg" alt="Purple moth character beside a pixel-art version of itself" width="1561" height="858" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/790ee344_original-640.webp" srcset="assets/art/thumbs/790ee344_original-640.webp 640w, assets/art/thumbs/790ee344_original-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Purple moth character beside a pixel-art version of itself" width="1561" height="858" loading="lazy" decoding="async">
           </button>
         </div>
       </section>
@@ -119,11 +120,11 @@
         </h2>
         <div class="grid">
           <button class="tile" type="button" style="--ar:1172/1557" data-image="assets/art/f1128395_original.jpg" data-title="Snake">
-            <img src="assets/art/f1128395_original.jpg" alt="Serpentine character portrait" width="1172" height="1557" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/f1128395_original-640.webp" srcset="assets/art/thumbs/f1128395_original-640.webp 640w, assets/art/thumbs/f1128395_original-1172.webp 1172w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Serpentine character portrait" width="1172" height="1557" loading="lazy" decoding="async">
           </button>
 
           <button class="tile wide" type="button" style="--ar:1822/1076" data-image="assets/art/89c3498d_original.jpg" data-title="Savant">
-            <img src="assets/art/89c3498d_original.jpg" alt="Savant character scene" width="1822" height="1076" loading="lazy" decoding="async">
+            <img src="assets/art/thumbs/89c3498d_original-640.webp" srcset="assets/art/thumbs/89c3498d_original-640.webp 640w, assets/art/thumbs/89c3498d_original-1280.webp 1280w" sizes="auto, (max-width: 600px) 90vw, (max-width: 900px) 45vw, 55vw" alt="Savant character scene" width="1822" height="1076" loading="lazy" decoding="async">
           </button>
         </div>
       </section>
@@ -551,7 +552,7 @@
           <h1 id="info-title">Hey, I&rsquo;m Andry.</h1>
           <p class="info-bio">I make art and music. I&rsquo;m into games too, especially Space Station 14.</p>
         </div>
-        <img class="info-portrait" src="assets/profile.jpg" alt="Hand-drawn self-portrait of mrjajkes wearing square glasses and a necktie" width="1500" height="1500" decoding="async">
+        <img class="info-portrait" src="assets/profile.jpg" alt="Hand-drawn self-portrait of mrjajkes wearing square glasses and a necktie" width="1500" height="1500" loading="lazy" decoding="async">
       </div>
 
       <section id="contact" aria-labelledby="contact-title">
@@ -597,7 +598,7 @@
   <div class="audio-player" id="audio-player" hidden>
     <div class="player-deck">
       <a class="player-release" id="audio-release" href="#music" aria-label="Open the current release">
-        <img id="audio-cover" src="assets/music/konn-seq.jpg" width="600" height="600" alt="">
+        <img id="audio-cover" src="assets/music/konn-seq.jpg" width="600" height="600" loading="lazy" alt="">
         <span class="audio-current">
           <strong id="audio-title"></strong>
           <span class="audio-label" id="audio-status" aria-live="polite"></span>
@@ -631,15 +632,14 @@
     <button class="lightbox-close" type="button" aria-label="Close image">&times;</button>
     <button class="lightbox-nav previous" type="button" aria-label="Previous image">&lsaquo;</button>
     <figure>
-      <img src="assets/art/dfd2314e_original.jpg" alt="">
+      <img src="assets/art/thumbs/dfd2314e_original-640.webp" loading="lazy" alt="">
       <figcaption id="lightbox-caption"></figcaption>
     </figure>
     <button class="lightbox-nav next" type="button" aria-label="Next image">&rsaquo;</button>
   </dialog>
 
-  <script type="module" src="js/works-draft.js?v=3"></script>
-  <script type="module" src="js/site-draft.js?v=3"></script>
-  <script type="module" src="js/bluesky.js"></script>
+  <script type="module" src="js/works-draft.js?v=4"></script>
+  <script type="module" src="js/site-draft.js?v=4"></script>
   <script type="module" src="js/audio.js"></script>
 </body>
 </html>

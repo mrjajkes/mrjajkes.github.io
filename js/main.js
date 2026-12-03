@@ -1,14 +1,11 @@
-import { register, open } from './lightbox.js';
-
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
+import { register, open } from './lightbox.js?v=4';
 
 const tiles = [...document.querySelectorAll('#works .tile')];
 
 register(
   'works',
   tiles.map(tile => ({
-    thumb: tile.dataset.image,
+    thumb: tile.querySelector('img').src,
     full: tile.dataset.image,
     alt: tile.querySelector('img').alt,
     title: tile.dataset.title
@@ -45,69 +42,3 @@ export function observeReveals(root = document) {
 }
 
 observeReveals();
-
-
-const navLinks = [...document.querySelectorAll('#rail-nav a')];
-const sections = navLinks
-  .map(link => document.querySelector(link.getAttribute('href')))
-  .filter(Boolean);
-let activeSectionId = null;
-
-function markActive(id) {
-  if (id === activeSectionId) return;
-  activeSectionId = id;
-
-  for (const link of navLinks) {
-    const isActive = link.getAttribute('href') === `#${id}`;
-    if (isActive) {
-      link.setAttribute('aria-current', 'true');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-  }
-}
-
-const rail = document.querySelector('.rail');
-const narrowLayout = window.matchMedia('(max-width: 900px)');
-let spyQueued = false;
-
-function updateActiveSection() {
-  spyQueued = false;
-  if (!sections.length) return;
-
-  const marker = narrowLayout.matches
-    ? (rail?.getBoundingClientRect().height ?? 0) + 56
-    : Math.min(220, window.innerHeight * 0.25);
-  let active = sections[0];
-
-  for (const section of sections) {
-    if (section.getBoundingClientRect().top > marker) break;
-    active = section;
-  }
-
-  const atPageEnd = window.scrollY + window.innerHeight >=
-    document.documentElement.scrollHeight - 2;
-  if (atPageEnd) active = sections.at(-1);
-
-  markActive(active.id);
-}
-
-function queueActiveUpdate() {
-  if (spyQueued) return;
-  spyQueued = true;
-  requestAnimationFrame(updateActiveSection);
-}
-
-window.addEventListener('scroll', queueActiveUpdate, { passive: true });
-window.addEventListener('resize', queueActiveUpdate);
-window.addEventListener('hashchange', queueActiveUpdate);
-new ResizeObserver(queueActiveUpdate).observe(document.body);
-updateActiveSection();
-
-
-document.querySelector('#lone-star')?.addEventListener('click', () => {
-  document.querySelector('#sound')?.scrollIntoView({
-    behavior: reduceMotion.matches ? 'auto' : 'smooth',
-    block: 'start'
-  });
-});
