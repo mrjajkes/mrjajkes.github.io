@@ -474,13 +474,6 @@
   gap: var(--album-gap);
 }
 
-@media (min-width: 901px) {
-  .album-cover {
-    position: sticky;
-    top: 4.5rem;
-  }
-}
-
 .album-content h2 {
   font: 600 clamp(1.6rem, 4.4vw, 3.4rem) / 1.05 var(--display);
   letter-spacing: -0.035em;
