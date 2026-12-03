@@ -613,7 +613,7 @@
   font-weight: 500;
 }
 
-.info-links :is(a, button) {
+.info-links a {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -629,12 +629,6 @@
   transition: color 140ms ease;
 }
 
-.info-discord {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 0.75rem;
-}
-
 .info-icon {
   width: 1rem;
   height: 1rem;
@@ -646,22 +640,16 @@
   stroke-linejoin: round;
 }
 
-.info-links :is(a, button):is(:hover, :focus-visible),
+.info-links a:is(:hover, :focus-visible),
 .info-feed-heading a:is(:hover, :focus-visible) {
   color: #fff;
   text-decoration: underline;
   text-underline-offset: 0.24em;
 }
 
-.info-links .mark,
 .info-feed-heading a {
   color: var(--mute);
   font-size: 0.8125rem;
-}
-
-.info-links button:is(:hover, :focus-visible) .mark,
-.info-links .is-copied .mark {
-  color: var(--page-accent);
 }
 
 .info-feed-heading {
