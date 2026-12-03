@@ -22,8 +22,19 @@ const setPlaybackIcon = (element, playing) => {
 if (audio && player && toggle && toggleIcon && title && status && progress && volume &&
     mute && volumeOn && volumeOff && time) {
   let activeTrack = null;
+  let playRequest = 0;
+  let scrubPosition = null;
+  let seekPosition = null;
+  let waiting = false;
+  let failed = false;
+  let bufferingTimer;
 
-  const storedVolume = localStorage.getItem('mrjajkes-volume');
+  let storedVolume = null;
+  try {
+    storedVolume = localStorage.getItem('mrjajkes-volume');
+  } catch {
+    // Playback still works with storage disabled.
+  }
   const savedVolume = Number(storedVolume);
   audio.volume = storedVolume !== null && Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1
     ? savedVolume
@@ -38,13 +49,17 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
 
   const updateState = () => {
     const playing = !audio.paused;
-    setPlaybackIcon(toggleIcon, playing);
-    toggle.setAttribute('aria-label', playing ? 'Pause current track' : 'Play current track');
+    const label = playing ? 'Pause current track' : 'Play current track';
+    if (toggle.getAttribute('aria-label') !== label || !toggleIcon.querySelector('svg')) {
+      setPlaybackIcon(toggleIcon, playing);
+      toggle.setAttribute('aria-label', label);
+    }
 
     for (const track of tracks) {
-      const active = track === activeTrack;
-      track.setAttribute('aria-pressed', String(active && playing));
-      setPlaybackIcon(track.querySelector('.track-action'), active && playing);
+      const current = track === activeTrack && playing;
+      if (track.getAttribute('aria-pressed') === String(current)) continue;
+      track.setAttribute('aria-pressed', String(current));
+      setPlaybackIcon(track.querySelector('.track-action'), current);
     }
   };
 
@@ -57,81 +72,181 @@ if (audio && player && toggle && toggleIcon && title && status && progress && vo
     volume.value = String(audio.volume);
   };
 
+  const trackDuration = () =>
+    audio.currentSrc === audio.src && Number.isFinite(audio.duration) ? audio.duration : 0;
+
   const updateProgress = () => {
-    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-    progress.value = duration ? String((audio.currentTime / duration) * 100) : '0';
-    time.value = `${formatTime(audio.currentTime)} / ${formatTime(duration)}`;
+    const duration = trackDuration();
+    const requested = scrubPosition ?? seekPosition;
+    const elapsed = requested === null ? (duration ? audio.currentTime : 0) : duration * requested / 100;
+    progress.value = String(requested ?? (duration ? elapsed / duration * 100 : 0));
+    player.style.setProperty('--elapsed', `${progress.value}%`);
+    time.value = `${formatTime(elapsed)} / ${formatTime(duration)}`;
+  };
+
+  const updateStatus = () => {
+    const text = failed ? 'Press play to retry'
+      : player.hasAttribute('data-buffering') ? 'Loading'
+      : audio.ended ? 'Finished'
+      : activeTrack && audio.paused ? 'Paused' : '';
+    if (status.textContent !== text) status.textContent = text;
+  };
+
+  const updateBuffering = () => {
+    const busy = activeTrack && !failed && (seekPosition !== null || audio.seeking ||
+      (!audio.paused && (waiting || audio.readyState < audio.HAVE_FUTURE_DATA)));
+
+    if (!busy) {
+      clearTimeout(bufferingTimer);
+      bufferingTimer = undefined;
+      player.removeAttribute('data-buffering');
+    } else if (bufferingTimer === undefined && !player.hasAttribute('data-buffering')) {
+      bufferingTimer = setTimeout(() => {
+        bufferingTimer = undefined;
+        player.setAttribute('data-buffering', '');
+        updateStatus();
+      }, 240);
+    }
+    updateStatus();
+  };
+
+  const commitSeek = () => {
+    const duration = trackDuration();
+    if (seekPosition === null || !duration || audio.error) return;
+
+    const target = duration * seekPosition / 100;
+    for (let i = 0; i < audio.seekable.length; i++) {
+      if (target + 0.1 < audio.seekable.start(i) || target - 0.1 > audio.seekable.end(i)) continue;
+      audio.currentTime = Math.min(audio.seekable.end(i), Math.max(audio.seekable.start(i), target));
+      seekPosition = null;
+      break;
+    }
   };
 
   const play = async () => {
+    const request = ++playRequest;
+    failed = false;
+    if (audio.error) {
+      seekPosition ??= Number(progress.value) || null;
+      audio.load();
+    }
+
     try {
-      status.textContent = 'now playing';
-      await audio.play();
-    } catch (error) {
-      status.textContent = 'playback unavailable';
+      const started = audio.play();
       updateState();
-      console.error('Unable to play audio', error);
+      updateBuffering();
+      await started;
+    } catch (error) {
+      if (request !== playRequest || error.name === 'AbortError') return;
+      failed = true;
+      updateState();
+      updateBuffering();
     }
   };
 
   const playTrack = track => {
     activeTrack = track;
-    audio.pause();
+    scrubPosition = null;
+    seekPosition = null;
+    waiting = false;
     audio.src = track.dataset.audio;
     title.textContent = track.dataset.title;
     player.hidden = false;
     updateProgress();
-    updateState();
     return play();
   };
 
-  tracks.forEach(track => {
-    track.addEventListener('click', async () => {
-      if (track === activeTrack) {
-        if (audio.paused) await play();
-        else audio.pause();
-        return;
-      }
-
-      await playTrack(track);
-    });
-  });
-
-  toggle.addEventListener('click', async () => {
+  const togglePlayback = () => {
     if (!activeTrack) return;
-    if (audio.paused) await play();
-    else audio.pause();
-  });
+    if (audio.paused || audio.error || failed) {
+      void play();
+    } else {
+      playRequest++;
+      audio.pause();
+    }
+  };
+
+  for (const track of tracks) {
+    track.addEventListener('click', () => {
+      if (track === activeTrack) togglePlayback();
+      else void playTrack(track);
+    });
+  }
+
+  toggle.addEventListener('click', togglePlayback);
 
   progress.addEventListener('input', () => {
-    if (!Number.isFinite(audio.duration)) return;
-    audio.currentTime = (Number(progress.value) / 100) * audio.duration;
+    scrubPosition = Number(progress.value);
+    updateProgress();
+  });
+
+  progress.addEventListener('change', () => {
+    seekPosition = Number(progress.value);
+    scrubPosition = null;
+    commitSeek();
+    updateProgress();
+    updateBuffering();
+  });
+
+  progress.addEventListener('pointercancel', () => {
+    scrubPosition = null;
+    updateProgress();
   });
 
   volume.addEventListener('input', () => {
     audio.volume = Number(volume.value);
     if (audio.volume > 0) audio.muted = false;
-    localStorage.setItem('mrjajkes-volume', volume.value);
+    try {
+      localStorage.setItem('mrjajkes-volume', volume.value);
+    } catch {
+      // Keep using the volume set for this page.
+    }
   });
 
   mute.addEventListener('click', () => {
     audio.muted = !audio.muted;
   });
 
-  audio.addEventListener('play', updateState);
-  audio.addEventListener('pause', updateState);
+  for (const event of ['play', 'pause', 'loadstart', 'seeking', 'seeked', 'stalled']) {
+    audio.addEventListener(event, () => {
+      updateState();
+      updateBuffering();
+    });
+  }
+  audio.addEventListener('waiting', () => {
+    waiting = !audio.paused;
+    updateBuffering();
+  });
+  audio.addEventListener('playing', () => {
+    waiting = false;
+    updateBuffering();
+  });
+  audio.addEventListener('error', () => {
+    if (!audio.error) return;
+    failed = true;
+    updateState();
+    updateBuffering();
+  });
   audio.addEventListener('ended', () => {
     if (!audio.ended) return;
     const nextTrack = activeTrack?.closest('li')?.nextElementSibling?.querySelector('.track[data-audio]');
     if (nextTrack) {
       void playTrack(nextTrack);
     } else {
-      status.textContent = 'finished';
+      waiting = false;
+      seekPosition = null;
       updateState();
+      updateBuffering();
     }
   });
   audio.addEventListener('volumechange', updateVolume);
-  audio.addEventListener('loadedmetadata', updateProgress);
+  for (const event of ['loadedmetadata', 'progress', 'canplay']) {
+    audio.addEventListener(event, () => {
+      commitSeek();
+      updateProgress();
+      updateBuffering();
+    });
+  }
   audio.addEventListener('timeupdate', updateProgress);
 
   updateState();

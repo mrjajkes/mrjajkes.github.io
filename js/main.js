@@ -114,18 +114,19 @@ document.querySelector('#lone-star')?.addEventListener('click', () => {
 
 
 const copyDiscord = document.querySelector('#copy-discord');
+const copyMark = copyDiscord?.querySelector('.mark');
+const copyLabel = copyMark?.textContent;
 let copyFeedbackTimer;
 
 copyDiscord?.addEventListener('click', async () => {
-  const mark = copyDiscord.querySelector('.mark');
   try {
-    await navigator.clipboard.writeText('mrjajkes');
+    await navigator.clipboard.writeText(copyDiscord.value || 'mrjajkes');
     copyDiscord.classList.add('is-copied');
-    mark.textContent = 'copied';
+    copyMark.textContent = 'copied';
     clearTimeout(copyFeedbackTimer);
     copyFeedbackTimer = setTimeout(() => {
       copyDiscord.classList.remove('is-copied');
-      mark.textContent = 'copy';
+      copyMark.textContent = copyLabel;
     }, 2000);
   } catch {}
 });

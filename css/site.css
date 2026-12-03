@@ -887,7 +887,7 @@
   height: 100%;
 }
 
-.lightbox img {
+.lightbox figure img {
   max-width: 100%;
   max-height: calc(100svh - 6rem);
   object-fit: contain;
@@ -901,7 +901,7 @@
   letter-spacing: 0.08em;
 }
 
-.lightbox button {
+.lightbox :is(.lightbox-close, .lightbox-nav) {
   border: 0;
   background: none;
   color: var(--mute);
@@ -910,7 +910,7 @@
   transition: color var(--fast) var(--ease);
 }
 
-.lightbox button:hover {
+.lightbox :is(.lightbox-close, .lightbox-nav):hover {
   color: var(--olive-bright);
 }
 

@@ -1,0 +1,271 @@
+const menu = document.querySelector('.draft-menu');
+const links = [...menu.querySelectorAll('a')];
+const pages = links.map(link => document.querySelector(link.hash));
+const music = document.querySelector('#music');
+const library = document.querySelector('#album-library');
+const albums = [...music.querySelectorAll('.album-detail')];
+const choices = [...music.querySelectorAll('button.album-choice')];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const positions = new Map();
+const updatesGrid = document.querySelector('#info #feed-grid');
+const updatesObserver = updatesGrid && 'IntersectionObserver' in window
+  ? new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    updatesGrid.removeAttribute('data-dimmed');
+    observer.disconnect();
+  }, { rootMargin: `0px 0px -${Math.round(innerHeight * 0.35)}px 0px` })
+  : null;
+let activePage;
+let activeAlbum;
+let activeChoice;
+let openingChoice;
+let lastHash;
+let libraryPosition = 0;
+let pageAnimation;
+let coverAnimation;
+let detailAnimation;
+
+history.scrollRestoration = 'manual';
+
+function scrollToPosition(top) {
+  window.scrollTo({ top, behavior: 'instant' });
+}
+
+function choiceCover(choice) {
+  return choice?.querySelector('img') ?? choice?.closest('.library-lead')?.querySelector('.library-lead-cover');
+}
+
+function resizeCover(from, image) {
+  if (!from || !image || reduceMotion.matches) return;
+  const to = image.getBoundingClientRect();
+  if (!from.width || !to.width) return;
+
+  coverAnimation = image.animate([
+    { transformOrigin: 'top left', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` },
+    { transformOrigin: 'top left', transform: 'none' }
+  ], { duration: 360, easing: 'cubic-bezier(.2,.72,.24,1)' });
+}
+
+function syncRoute() {
+  const hash = location.hash;
+  if (hash === lastHash) return;
+  lastHash = hash;
+
+  const anchor = document.getElementById(hash.slice(1) === 'sound' ? 'music' : hash.slice(1));
+  const nextPage = anchor?.closest('.draft-page') ?? pages[0];
+  const nextAlbum = albums.includes(anchor) ? anchor : null;
+  const changedPage = activePage !== nextPage;
+  const nextChoice = openingChoice ?? choices.find(choice => choice.getAttribute('aria-controls') === nextAlbum?.id);
+  const previousChoice = activeChoice;
+  openingChoice = null;
+  const movedAlbum = nextAlbum !== activeAlbum;
+  const restoreFocus = activePage?.contains(document.activeElement);
+  let fromCover;
+
+  if (activePage && changedPage) {
+    positions.set(activePage, activePage === music && activeAlbum ? libraryPosition : scrollY);
+    pageAnimation?.cancel();
+    document.querySelector('#lightbox[open]')?.close();
+  }
+
+  if (activePage === music && nextPage === music && movedAlbum) {
+    if (!activeAlbum && nextAlbum) {
+      libraryPosition = scrollY;
+      fromCover = choiceCover(nextChoice)?.getBoundingClientRect();
+    } else if (activeAlbum && !nextAlbum) {
+      fromCover = activeAlbum.querySelector('.album-cover').getBoundingClientRect();
+    }
+  }
+
+  if (movedAlbum || changedPage) {
+    coverAnimation?.cancel();
+    detailAnimation?.cancel();
+  }
+
+  for (const [index, page] of pages.entries()) {
+    page.hidden = page !== nextPage;
+    if (page === nextPage) links[index].setAttribute('aria-current', 'page');
+    else links[index].removeAttribute('aria-current');
+  }
+
+  library.hidden = Boolean(nextAlbum);
+  for (const album of albums) {
+    album.hidden = album !== nextAlbum;
+  }
+  for (const choice of choices) {
+    choice.setAttribute('aria-expanded', String(choice.getAttribute('aria-controls') === nextAlbum?.id));
+  }
+  document.body.dataset.page = nextPage.id;
+  document.body.style.setProperty('--album-tint', nextAlbum?.dataset.tint ?? '#08090b');
+
+  if (nextAlbum) {
+    if (movedAlbum || changedPage) scrollToPosition(0);
+  } else if (nextPage === music && movedAlbum && !changedPage) {
+    scrollToPosition(libraryPosition);
+  } else if (anchor && anchor !== nextPage) {
+    anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
+  } else if (changedPage) {
+    scrollToPosition(positions.get(nextPage) ?? 0);
+  }
+
+  if (changedPage && activePage && !reduceMotion.matches) {
+    const direction = Math.sign(pages.indexOf(nextPage) - pages.indexOf(activePage));
+    pageAnimation = nextPage.animate([
+      { transform: `translateX(${direction * 20}px)` },
+      { transform: 'none' }
+    ], { duration: 240, easing: 'cubic-bezier(.2,.75,.25,1)' });
+  }
+
+  if (nextAlbum && movedAlbum) {
+    nextAlbum.querySelector('.album-back').focus({ preventScroll: true });
+    resizeCover(fromCover, nextAlbum.querySelector('.album-cover'));
+    if (!reduceMotion.matches) {
+      detailAnimation = nextAlbum.querySelector('.album-content').animate([
+        { opacity: 0.4, transform: 'translateX(10px)' },
+        { opacity: 1, transform: 'none' }
+      ], { duration: 230, easing: 'ease-out' });
+    }
+  } else if (previousChoice && nextPage === music && movedAlbum) {
+    previousChoice.focus({ preventScroll: true });
+    resizeCover(fromCover, choiceCover(previousChoice));
+  } else if (changedPage && restoreFocus) {
+    links[pages.indexOf(nextPage)].focus({ preventScroll: true });
+  }
+
+  activePage = nextPage;
+  activeAlbum = nextAlbum;
+  activeChoice = nextChoice;
+
+  if (changedPage && updatesObserver) {
+    updatesObserver.disconnect();
+    if (nextPage.id === 'info') {
+      updatesGrid.setAttribute('data-dimmed', '');
+      updatesObserver.observe(updatesGrid);
+    }
+  }
+}
+
+function navigate(hash, state = null) {
+  if (hash === location.hash) return;
+  history.pushState(state, '', hash);
+  syncRoute();
+}
+
+menu.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+  event.preventDefault();
+  if (link.hash !== `#${activePage?.id}` || activeAlbum) navigate(link.hash);
+});
+
+music.addEventListener('click', event => {
+  const choice = event.target.closest('button.album-choice');
+  if (choice) {
+    openingChoice = choice;
+    navigate(`#${choice.getAttribute('aria-controls')}`, { fromLibrary: true });
+  }
+
+  if (event.target.closest('.album-back')) {
+    if (history.state?.fromLibrary) history.back();
+    else {
+      history.replaceState(null, '', '#music');
+      syncRoute();
+    }
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || !activeAlbum || document.querySelector('#lightbox[open]')) return;
+  event.preventDefault();
+  activeAlbum.querySelector('.album-back').click();
+});
+
+const audio = document.querySelector('#catalog-audio');
+const player = document.querySelector('#audio-player');
+const playerCover = document.querySelector('#audio-cover');
+const playerRelease = document.querySelector('#audio-release');
+const tracksBySource = new Map(
+  [...music.querySelectorAll('.track[data-audio]')].map(track => [
+    new URL(track.dataset.audio, document.baseURI).href, track
+  ])
+);
+const cielvernAlbum = document.querySelector('#album-cielvern');
+const cielvernControl = music.querySelector('.library-play');
+const cielvernPlaySymbol = cielvernControl.querySelector('.library-play-symbol');
+const cielvernPauseSymbol = cielvernControl.querySelector('.library-pause-symbol');
+const cielvernFirstTrack = cielvernAlbum.querySelector('.track[data-audio]');
+
+cielvernControl.addEventListener('click', () => {
+  const track = tracksBySource.get(audio.src);
+  if (!audio.ended && cielvernAlbum.contains(track)) track.click();
+  else cielvernFirstTrack.click();
+});
+
+function syncCielvernControl() {
+  const current = !audio.ended && cielvernAlbum.contains(tracksBySource.get(audio.src));
+  const playing = current && !audio.paused;
+  cielvernPlaySymbol.toggleAttribute('hidden', playing);
+  cielvernPauseSymbol.toggleAttribute('hidden', !playing);
+  cielvernControl.setAttribute('aria-label',
+    playing ? 'Pause Cielvern' : current ? 'Resume Cielvern' : 'Play Cielvern from the first track');
+}
+
+for (const event of ['play', 'pause', 'ended', 'loadstart']) {
+  audio.addEventListener(event, syncCielvernControl);
+}
+
+let playingTrack;
+const skipButtons = [...player.querySelectorAll('.audio-skip')];
+
+function adjacentTrack(direction) {
+  const item = playingTrack?.closest('li');
+  const sibling = direction === 'previous' ? item?.previousElementSibling : item?.nextElementSibling;
+  return sibling?.querySelector('.track[data-audio]');
+}
+
+for (const button of skipButtons) {
+  button.addEventListener('click', () => adjacentTrack(button.dataset.skip)?.click());
+}
+
+function updatePlayback() {
+  const track = tracksBySource.get(audio.src);
+  if (!track) return;
+
+  if (track !== playingTrack) {
+    playingTrack?.removeAttribute('data-current-track');
+    playingTrack = track;
+    track.setAttribute('data-current-track', '');
+    for (const button of skipButtons) button.disabled = !adjacentTrack(button.dataset.skip);
+    const album = track.closest('.album-detail');
+    playerCover.src = album.querySelector('.album-cover').src;
+    playerRelease.href = `#${album.id}`;
+    playerRelease.setAttribute('aria-label', `${track.dataset.title}, open release`);
+    player.style.setProperty('--playing-tint', album.dataset.tint);
+  }
+}
+
+for (const event of ['loadstart', 'play']) {
+  audio.addEventListener(event, updatePlayback);
+}
+
+function updateVolumeMeter() {
+  player.style.setProperty('--volume-level', `${audio.muted ? 0 : audio.volume * 100}%`);
+}
+
+audio.addEventListener('volumechange', updateVolumeMeter);
+updateVolumeMeter();
+playerRelease.addEventListener('click', event => {
+  if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  navigate(playerRelease.hash, activePage === music && !activeAlbum ? { fromLibrary: true } : null);
+});
+
+window.addEventListener('popstate', syncRoute);
+window.addEventListener('hashchange', syncRoute);
+reduceMotion.addEventListener('change', () => {
+  pageAnimation?.cancel();
+  coverAnimation?.cancel();
+  detailAnimation?.cancel();
+});
+syncRoute();
