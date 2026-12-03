@@ -1,4 +1,4 @@
-import './main.js?v=4';
+import './main.js?v=6';
 
 const menu = document.querySelector('.draft-menu');
 const links = [...menu.querySelectorAll('a')];
@@ -187,7 +187,7 @@ function syncRoute() {
         updatesGrid.setAttribute('data-dimmed', '');
         updatesObserver.observe(updatesGrid);
       }
-      import('./bluesky.js?v=4').catch(() => {
+      import('./bluesky.js?v=6').catch(() => {
         updatesGrid.textContent = 'Updates are unavailable.';
         updatesGrid.setAttribute('aria-busy', 'false');
       });

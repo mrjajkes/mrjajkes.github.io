@@ -2,6 +2,7 @@ const dialog = document.querySelector('#lightbox');
 const image = dialog.querySelector('img');
 const caption = dialog.querySelector('#lightbox-caption');
 const figure = caption.closest('figure');
+const artStage = image.closest('.lightbox-art');
 const player = dialog.hasAttribute('data-art-zoom') ? document.querySelector('#audio-player') : null;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -21,7 +22,7 @@ export function register(name, items) {
   }
 }
 
-function paint(index) {
+function paint(index, upgrade = true) {
   const items = groups.get(active.group);
   active.index = (index + items.length) % items.length;
 
@@ -32,18 +33,30 @@ function paint(index) {
   image.loading = 'eager';
   image.src = thumb;
   image.alt = item.alt;
+  if (Number.isFinite(item.ratio) && item.ratio > 0) {
+    image.style.setProperty('--art-ratio', item.ratio);
+  } else {
+    image.style.removeProperty('--art-ratio');
+  }
   caption.textContent =
     `${String(active.index + 1).padStart(2, '0')} / ` +
     `${String(items.length).padStart(2, '0')} · ${item.title}`;
 
-  if (item.full && new URL(item.full, document.baseURI).href !== thumb) {
-    const hires = new Image();
-    hires.decoding = 'async';
-    hires.onload = () => {
-      if (stamp === token) image.src = item.full;
-    };
-    hires.src = item.full;
-  }
+  const artwork = { full: item.full, thumb, stamp };
+  if (upgrade) upgradeArtwork(artwork);
+  return artwork;
+}
+
+function upgradeArtwork({ full, thumb, stamp }) {
+  if (!full || new URL(full, document.baseURI).href === thumb) return;
+
+  const original = new Image();
+  original.src = full;
+  original.decode().then(() => {
+    if (stamp === token && dialog.open && !closingArt) image.src = full;
+  }).catch(() => {
+    // The preview stays available if the original fails to load.
+  });
 }
 
 let draftZoom = false;
@@ -66,46 +79,31 @@ function artworkBounds(art) {
   };
 }
 
-function zoomArt(from, to, onFinish) {
-  if (reduceMotion.matches || !from || !to) return false;
+function artworkFrame(rest, frame) {
+  const scale = Math.min(frame.width / rest.width, frame.height / rest.height);
+  const x = frame.left - rest.left + (frame.width - rest.width * scale) / 2;
+  const y = frame.top - rest.top + (frame.height - rest.height * scale) / 2;
+  return { transformOrigin: 'top left', transform: `translate(${x}px, ${y}px) scale(${scale})` };
+}
 
-  const widthScale = from.width / to.width;
-  const heightScale = from.height / to.height;
-  if (Math.abs(widthScale / heightScale - 1) > 0.02) return false;
+function zoomArt(from, to, { closing = false, finish } = {}) {
+  const rest = artworkBounds(image);
+  if (reduceMotion.matches || !from || !to || !rest) return false;
 
-  const scale = Math.min(widthScale, heightScale);
-  const left = from.left + (from.width - to.width * scale) / 2;
-  const top = from.top + (from.height - to.height * scale) / 2;
+  const ratioChange = (from.width / from.height) / (to.width / to.height);
+  if (Math.abs(ratioChange - 1) > 0.02) return false;
 
-  const copy = image.cloneNode();
-  copy.alt = '';
-  copy.className = 'art-zoom-copy';
-  Object.assign(copy.style, {
-    left: `${to.left}px`,
-    top: `${to.top}px`,
-    width: `${to.width}px`,
-    height: `${to.height}px`
+  const animation = image.animate([artworkFrame(rest, from), artworkFrame(rest, to)], {
+    duration: closing ? 220 : 285,
+    easing: 'cubic-bezier(.2,.72,.24,1)',
+    fill: closing ? 'forwards' : 'backwards'
   });
-  dialog.append(copy);
-  image.style.visibility = 'hidden';
 
-  const animation = copy.animate([
-    { transform: `translate(${left - to.left}px, ${top - to.top}px) scale(${scale})` },
-    { transform: 'none' }
-  ], { duration: onFinish ? 280 : 390, easing: 'cubic-bezier(.2,.72,.24,1)' });
   movingArt = animation;
-
-  const cleanup = () => {
-    copy.remove();
-    if (movingArt === animation) {
-      movingArt = null;
-      image.style.visibility = '';
-    }
-  };
-  animation.oncancel = cleanup;
   animation.onfinish = () => {
-    cleanup();
-    onFinish?.();
+    if (movingArt !== animation) return;
+    if (!closing) movingArt = null;
+    finish?.();
   };
   return true;
 }
@@ -126,16 +124,29 @@ export function open(groupName, index, trigger, restoring = false) {
       else history.pushState(state, '');
     }
     const from = source === index ? artworkBounds(trigger?.querySelector('img')) : null;
-    paint(index);
+    image.style.visibility = 'hidden';
+    const artwork = paint(index, false);
+
     if (!dialog.open) {
       if (player && !player.hidden) dialog.append(player);
       dialog.showModal();
     }
-    const to = artworkBounds(image);
+
+    // Let the backdrop start from its transparent state.
+    getComputedStyle(dialog, '::backdrop').backgroundColor;
     dialog.setAttribute('data-art-visible', '');
-    if (!zoomArt(from, to) && !reduceMotion.matches) {
-      image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 230 });
-    }
+
+    const showPreview = () => {
+      if (artwork.stamp !== token || !dialog.open || closingArt || leavingArtHistory) return;
+      image.style.visibility = '';
+
+      if (!zoomArt(from, artworkBounds(image), { finish: () => upgradeArtwork(artwork) })) {
+        if (!reduceMotion.matches) image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+        upgradeArtwork(artwork);
+      }
+    };
+
+    image.decode().then(showPreview, showPreview);
     return;
   }
 
@@ -162,6 +173,8 @@ export function open(groupName, index, trigger, restoring = false) {
 function step(delta) {
   if (closingArt || leavingArtHistory) return;
   movingArt?.cancel();
+  movingArt = null;
+  image.style.visibility = '';
   paint(active.index + delta);
   const entry = history.state?.draftArtwork;
   if (draftZoom && entry) {
@@ -177,16 +190,15 @@ function close() {
       history.back();
       return;
     }
-    const from = artworkBounds(movingArt?.effect.target ?? image);
+    const from = image.style.visibility === 'hidden' ? null : artworkBounds(image);
     const to = active.index === active.source ? artworkBounds(opener?.querySelector('img')) : null;
     movingArt?.cancel();
     movingArt = null;
-    image.style.visibility = '';
     closingArt = true;
     dialog.removeAttribute('data-art-visible');
     if (reduceMotion.matches) {
       dialog.close();
-    } else if (!zoomArt(from, to, () => dialog.close())) {
+    } else if (!zoomArt(from, to, { closing: true, finish: () => dialog.close() })) {
       movingArt = image.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, fill: 'forwards' });
       movingArt.onfinish = () => dialog.close();
     }
@@ -233,10 +245,10 @@ dialog.querySelector('.next').addEventListener('click', () => step(1));
 dialog.querySelector('.lightbox-close').addEventListener('click', close);
 let pressedOutsideArt = false;
 dialog.addEventListener('pointerdown', event => {
-  pressedOutsideArt = event.target === dialog || event.target === figure;
+  pressedOutsideArt = event.target === dialog || event.target === figure || event.target === artStage;
 });
 dialog.addEventListener('click', event => {
-  const outsideArt = event.target === dialog || event.target === figure;
+  const outsideArt = event.target === dialog || event.target === figure || event.target === artStage;
   if (draftZoom ? pressedOutsideArt && outsideArt : event.target === dialog) close();
   pressedOutsideArt = false;
 });

@@ -1,5 +1,5 @@
-import { register, open } from './lightbox.js?v=4';
-import { observeReveals } from './main.js?v=4';
+import { register, open } from './lightbox.js?v=6';
+import { observeReveals } from './main.js?v=6';
 
 const HANDLE = 'mrjajkes.bsky.social';
 const HIDDEN_POST = '3mzezezf2jk23';
@@ -226,6 +226,7 @@ function render(items) {
     thumb: item.thumb,
     full: item.full,
     alt: item.alt,
+    ratio: item.ratio?.width / item.ratio?.height,
     title: item.text || relativeTime(item.createdAt)
   })));
 

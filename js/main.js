@@ -1,15 +1,19 @@
-import { register, open } from './lightbox.js?v=4';
+import { register, open } from './lightbox.js?v=6';
 
 const tiles = [...document.querySelectorAll('#works .tile')];
 
 register(
   'works',
-  tiles.map(tile => ({
-    thumb: tile.querySelector('img').src,
-    full: tile.dataset.image,
-    alt: tile.querySelector('img').alt,
-    title: tile.dataset.title
-  }))
+  tiles.map(tile => {
+    const preview = tile.querySelector('img');
+    return {
+      thumb: preview.src,
+      full: tile.dataset.image,
+      alt: preview.alt,
+      ratio: Number(preview.getAttribute('width')) / Number(preview.getAttribute('height')),
+      title: tile.dataset.title
+    };
+  })
 );
 
 tiles.forEach((tile, index) => {
