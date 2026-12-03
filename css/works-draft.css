@@ -1106,6 +1106,10 @@
 }
 
 @media (max-width: 680px), (pointer: coarse) {
+  .works-draft {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .player-deck {
     grid-template-columns: minmax(0, 1fr) 2.75rem minmax(5.5rem, auto);
     grid-template-areas:
