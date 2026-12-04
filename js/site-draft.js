@@ -154,9 +154,9 @@ function syncRoute() {
     const direction = Math.sign(pages.indexOf(nextPage) - pages.indexOf(activePage));
     const compact = compactMotion.matches;
     pageAnimation = nextPage.animate([
-      { opacity: 0.84, transform: compact ? 'none' : `translateX(${direction * 10}px)` },
+      { opacity: compact ? 0.64 : 0.84, transform: compact ? 'none' : `translateX(${direction * 10}px)` },
       { opacity: 1, transform: 'none' }
-    ], { duration: compact ? 150 : 200, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    ], { duration: 200, easing: 'cubic-bezier(.2,.75,.25,1)' });
   }
 
   if (nextAlbum && movedAlbum) {
@@ -164,19 +164,22 @@ function syncRoute() {
     resizeCover(fromCover, nextAlbum.querySelector('.album-cover'));
     if (!changedPage && !reduceMotion.matches) {
       const compact = compactMotion.matches;
-      detailAnimation = nextAlbum.querySelector('.album-content').animate([
-        { opacity: 0.75, transform: compact ? 'none' : 'translateX(8px)' },
+      const details = nextAlbum.querySelector(compact ? '.album-layout' : '.album-content');
+      detailAnimation = details.animate([
+        { opacity: compact ? 0.64 : 0.75, transform: compact ? 'none' : 'translateX(8px)' },
         { opacity: 1, transform: 'none' }
-      ], { duration: compact ? 150 : 200, easing: 'ease-out' });
+      ], { duration: 200, easing: 'ease-out' });
     }
   } else if (previousChoice && nextPage === music && movedAlbum) {
     previousChoice.focus({ preventScroll: true });
     resizeCover(fromCover, choiceCover(previousChoice));
     if (!changedPage && !reduceMotion.matches && !library.hasAttribute('data-awaiting-shelves')) {
-      detailAnimation = libraryShelves.animate([
-        { opacity: 0.82 },
+      const compact = compactMotion.matches;
+      const incoming = compact ? library : libraryShelves;
+      detailAnimation = incoming.animate([
+        { opacity: compact ? 0.64 : 0.82 },
         { opacity: 1 }
-      ], { duration: 170, easing: 'ease-out' });
+      ], { duration: 200, easing: 'ease-out' });
     }
   } else if (changedPage && restoreFocus) {
     links[pages.indexOf(nextPage)].focus({ preventScroll: true });
@@ -196,7 +199,7 @@ function syncRoute() {
         updatesGrid.setAttribute('data-dimmed', '');
         updatesObserver.observe(updatesGrid);
       }
-      import('./bluesky.js?v=6').catch(() => {
+      import('./bluesky.js?v=7').catch(() => {
         updatesGrid.textContent = 'Updates are unavailable.';
         updatesGrid.setAttribute('aria-busy', 'false');
       });

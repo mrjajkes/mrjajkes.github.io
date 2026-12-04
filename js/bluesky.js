@@ -132,18 +132,6 @@ function aspect(ratio) {
   return '1';
 }
 
-function skeletons() {
-  const shapes = ['3/4', '1', '4/5', '16/9', '3/4', '1'];
-  grid.replaceChildren(
-    ...shapes.map(ratio => {
-      const cell = document.createElement('div');
-      cell.className = 'tile skeleton';
-      cell.style.setProperty('--ar', ratio);
-      return cell;
-    })
-  );
-}
-
 function fallback() {
   const line = document.createElement('p');
   line.className = 'feed-fallback';
@@ -261,8 +249,6 @@ async function load() {
     render(cached);
     return;
   }
-
-  skeletons();
 
   try {
     const response = await fetch(ENDPOINT, { headers: { accept: 'application/json' } });

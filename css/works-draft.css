@@ -352,7 +352,8 @@
 .cielvern-city {
   --city-fade-time: 320ms;
   --city-pan-room: clamp(25px, 3.8vw, 60px);
-  --city-frame-width: max(calc(100vw + var(--city-pan-room) * 2), 177.78dvh);
+  --city-frame-width: max(calc(100vw + var(--city-pan-room) * 2), 177.78lvh);
+  --city-art-y: center;
   position: fixed;
   inset: 0;
   overflow: clip;
@@ -379,13 +380,13 @@
 }
 
 .city-background {
-  background: #8a5cba var(--city-art, none) center / var(--city-frame-width) auto no-repeat;
+  background: #8a5cba var(--city-art, none) center var(--city-art-y) / var(--city-frame-width) auto no-repeat;
   background-blend-mode: multiply;
 }
 
 .city-towers {
   background-color: var(--tower-color);
-  mask: var(--city-art, none) center / var(--city-frame-width) auto no-repeat;
+  mask: var(--city-art, none) center var(--city-art-y) / var(--city-frame-width) auto no-repeat;
 }
 
 .city-distant {
@@ -908,7 +909,19 @@
   row-gap: clamp(1.5rem, 4vw, 2.75rem);
 }
 
+.info-page #feed-grid[aria-busy="true"]::before {
+  width: 2rem;
+  height: 1px;
+  margin-top: 0.75rem;
+  background: var(--mute);
+  content: "";
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .info-page #feed-grid[aria-busy="true"]::before {
+    animation: loading-line 700ms ease-in-out infinite alternate;
+  }
+
   .info-page #feed-grid {
     transition: opacity 240ms ease;
   }
@@ -1220,6 +1233,11 @@
 @media (max-width: 680px), (pointer: coarse) {
   .works-draft {
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  .cielvern-city {
+    --city-art-y: top;
   }
 
   .player-deck {

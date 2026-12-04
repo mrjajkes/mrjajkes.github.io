@@ -63,13 +63,14 @@ const collectionEntrance = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     collectionEntrance.unobserve(entry.target);
-    if (reducedMotion.matches || compactMotion.matches || document.documentElement.hasAttribute('data-entering')) continue;
+    if (reducedMotion.matches || document.documentElement.hasAttribute('data-entering')) continue;
 
+    const compact = compactMotion.matches;
     const group = entry.target;
     group.animate([
-      { opacity: 0.45, transform: 'translateY(9px)' },
+      { opacity: compact ? 0.72 : 0.55, transform: compact ? 'none' : 'translateY(8px)' },
       { opacity: 1, transform: 'none' }
-    ], { duration: first ? 380 : 330, easing: 'cubic-bezier(.2,.72,.24,1)' });
+    ], { duration: compact ? 230 : 300, easing: 'cubic-bezier(.2,.72,.24,1)' });
   }
 }, { threshold: 0.08 });
 
