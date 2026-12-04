@@ -307,33 +307,138 @@
   transition: none;
 }
 
-@property --album-tint {
+@property --page-wash {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --playing-tint {
   syntax: "<color>";
   inherits: true;
-  initial-value: #08090b;
+  initial-value: #66748a;
 }
 
 .works-draft body {
-  transition: --album-tint 360ms ease;
+  --album-tint: var(--void);
+  --album-selection: color-mix(in srgb, var(--album-tint) 28%, #101216);
+  --album-accent: color-mix(in srgb, var(--album-tint) 38%, #f6f7fa);
 }
 
-.works-draft body[data-page="music"]::before {
+.works-draft body::before {
   position: fixed;
   inset: 0;
-  background: linear-gradient(
+  background-color: var(--void);
+  background-image: linear-gradient(
     158deg,
-    color-mix(in srgb, var(--album-tint) 14%, var(--void)),
-    color-mix(in srgb, var(--album-tint) 7%, var(--void)) 62%,
-    var(--void)
+    var(--page-wash),
+    color-mix(in srgb, var(--page-wash) 50%, transparent) 62%,
+    transparent
   );
   pointer-events: none;
+  transition-property: none;
   content: "";
 }
 
+.works-draft body[data-page="music"]::before {
+  --page-wash: color-mix(in srgb, var(--album-tint) 14%, transparent);
+}
+
 .works-draft body[data-page="music"]:has(#album-cielvern:not([hidden]))::before {
-  background:
-    linear-gradient(180deg, #090710ad, #08090bd9 76%, var(--void)),
-    url("../assets/music/cielvern-feature.webp") center / cover no-repeat;
+  --page-wash: transparent;
+  background-color: #0c0814;
+}
+
+.cielvern-city {
+  --city-fade-time: 320ms;
+  --city-pan-room: clamp(25px, 3.8vw, 60px);
+  --city-frame-width: max(calc(100vw + var(--city-pan-room) * 2), 177.78dvh);
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  background-color: #261252;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-property: none;
+}
+
+.cielvern-city:has(~ main #album-cielvern:not([hidden])) {
+  --city-fade-time: 800ms;
+}
+
+.cielvern-city[data-ready][data-revealed]:has(~ main #album-cielvern:not([hidden]) .track[aria-pressed="true"]) {
+  opacity: 1;
+  visibility: visible;
+}
+
+.cielvern-city > span,
+.cielvern-city::after {
+  position: absolute;
+  inset: 0;
+}
+
+.city-background {
+  background: #8a5cba var(--city-art, none) center / var(--city-frame-width) auto no-repeat;
+  background-blend-mode: multiply;
+}
+
+.city-towers {
+  background-color: var(--tower-color);
+  mask: var(--city-art, none) center / var(--city-frame-width) auto no-repeat;
+}
+
+.city-distant {
+  --tower-color: #30195e;
+  --city-travel: calc(var(--city-pan-room) * .28);
+  opacity: .8;
+}
+
+.city-near {
+  --tower-color: #24114a;
+  --city-travel: calc(var(--city-pan-room) * .76);
+  opacity: .85;
+}
+
+.city-foreground {
+  --tower-color: #211046;
+  --city-travel: var(--city-pan-room);
+  opacity: .8;
+}
+
+.cielvern-city::after {
+  background: #0b08137a;
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .works-draft:not([data-entering]) body::before {
+    transition: background-color 320ms ease, --page-wash 320ms ease;
+  }
+
+  .cielvern-city {
+    transition:
+      opacity var(--city-fade-time) ease-in-out,
+      visibility 0s linear var(--city-fade-time);
+  }
+
+  .cielvern-city[data-ready][data-revealed]:has(~ main #album-cielvern:not([hidden]) .track[aria-pressed="true"]) {
+    transition-delay: 0s;
+  }
+
+  .cielvern-city[data-ready][data-revealed] > .city-towers {
+    inset-inline: calc(-1 * var(--city-travel));
+    animation: city-pan 24s ease-in-out -12s infinite alternate;
+  }
+
+  .cielvern-city:not(:has(~ main #album-cielvern:not([hidden]) .track[aria-pressed="true"])) > .city-towers {
+    animation-play-state: paused;
+  }
+
+  @keyframes city-pan {
+    from { transform: translateX(calc(-1 * var(--city-travel))); }
+    to { transform: translateX(var(--city-travel)); }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -659,7 +764,6 @@
 }
 
 .album-content .track {
-  --track-accent: color-mix(in srgb, var(--album-tint) 38%, #f6f7fa);
   position: relative;
   min-height: 3.15rem;
   padding-inline: 0.55rem;
@@ -671,11 +775,11 @@
 }
 
 .album-content .track[data-current-track] {
-  background: color-mix(in srgb, var(--album-tint) 28%, #101216);
+  background: var(--album-selection);
 }
 
 .album-content .track[data-current-track] :is(.track-action, .track-title) {
-  color: var(--track-accent);
+  color: var(--album-accent);
 }
 
 .album-content .track-number {
@@ -858,15 +962,22 @@
 }
 
 .works-draft .audio-player {
-  --seek-accent: color-mix(in srgb, var(--playing-tint, #66748a) 36%, #f6f7fa);
+  --seek-accent: color-mix(in srgb, var(--playing-tint) 38%, #f6f7fa);
   inset: auto 0 0;
   width: auto;
   min-height: 0;
   padding: 0 var(--draft-edge) env(safe-area-inset-bottom, 0);
   border: 0;
-  background: #111317;
-  box-shadow: 0 -7px 22px #0004;
+  background: color-mix(in srgb, var(--playing-tint) 13.5%, #0e0b15);
+  box-shadow: none;
   backdrop-filter: none;
+  transition-property: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .works-draft .audio-player {
+    transition: --playing-tint 260ms ease;
+  }
 }
 
 .works-draft .audio-player:not([hidden]) {

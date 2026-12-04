@@ -138,7 +138,7 @@ function syncRoute() {
     choice.setAttribute('aria-expanded', String(choice.getAttribute('aria-controls') === nextAlbum?.id));
   }
   document.body.dataset.page = nextPage.id;
-  document.body.style.setProperty('--album-tint', nextAlbum?.dataset.tint ?? '#08090b');
+  document.body.style.setProperty('--album-tint', nextAlbum?.dataset.tint ?? 'var(--void)');
 
   if (nextAlbum) {
     if (movedAlbum || changedPage) scrollToPosition(0);
@@ -150,26 +150,34 @@ function syncRoute() {
     scrollToPosition(positions.get(nextPage) ?? 0);
   }
 
-  if (changedPage && activePage && !reduceMotion.matches && !compactMotion.matches) {
+  if (changedPage && activePage && !reduceMotion.matches) {
     const direction = Math.sign(pages.indexOf(nextPage) - pages.indexOf(activePage));
+    const compact = compactMotion.matches;
     pageAnimation = nextPage.animate([
-      { transform: `translateX(${direction * 12}px)` },
-      { transform: 'none' }
-    ], { duration: 160, easing: 'cubic-bezier(.2,.75,.25,1)' });
+      { opacity: 0.84, transform: compact ? 'none' : `translateX(${direction * 10}px)` },
+      { opacity: 1, transform: 'none' }
+    ], { duration: compact ? 150 : 200, easing: 'cubic-bezier(.2,.75,.25,1)' });
   }
 
   if (nextAlbum && movedAlbum) {
     nextAlbum.querySelector('.album-back').focus({ preventScroll: true });
     resizeCover(fromCover, nextAlbum.querySelector('.album-cover'));
-    if (!reduceMotion.matches && !compactMotion.matches) {
+    if (!changedPage && !reduceMotion.matches) {
+      const compact = compactMotion.matches;
       detailAnimation = nextAlbum.querySelector('.album-content').animate([
-        { opacity: 0.4, transform: 'translateX(10px)' },
+        { opacity: 0.75, transform: compact ? 'none' : 'translateX(8px)' },
         { opacity: 1, transform: 'none' }
-      ], { duration: 160, easing: 'ease-out' });
+      ], { duration: compact ? 150 : 200, easing: 'ease-out' });
     }
   } else if (previousChoice && nextPage === music && movedAlbum) {
     previousChoice.focus({ preventScroll: true });
     resizeCover(fromCover, choiceCover(previousChoice));
+    if (!changedPage && !reduceMotion.matches && !library.hasAttribute('data-awaiting-shelves')) {
+      detailAnimation = libraryShelves.animate([
+        { opacity: 0.82 },
+        { opacity: 1 }
+      ], { duration: 170, easing: 'ease-out' });
+    }
   } else if (changedPage && restoreFocus) {
     links[pages.indexOf(nextPage)].focus({ preventScroll: true });
   }
@@ -177,6 +185,7 @@ function syncRoute() {
   activePage = nextPage;
   activeAlbum = nextAlbum;
   activeChoice = nextChoice;
+  syncCielvernCity();
 
   if (activePage === music && !activeAlbum) void revealMusicLibrary();
 
@@ -241,10 +250,35 @@ const tracksBySource = new Map(
   ])
 );
 const cielvernAlbum = document.querySelector('#album-cielvern');
+const cielvernCity = document.querySelector('.cielvern-city');
 const cielvernControl = music.querySelector('.library-play');
 const cielvernPlaySymbol = cielvernControl.querySelector('.library-play-symbol');
 const cielvernPauseSymbol = cielvernControl.querySelector('.library-pause-symbol');
 const cielvernFirstTrack = cielvernAlbum.querySelector('.track[data-audio]');
+let cityLoading;
+
+function syncCielvernCity() {
+  if (activeAlbum !== cielvernAlbum) return;
+  cielvernCity.hidden = false;
+
+  cityLoading ??= Promise.all([...cielvernCity.children].map(async layer => {
+    const image = new Image();
+    image.src = layer.dataset.art;
+    await image.decode();
+    layer.style.setProperty('--city-art', `url("${image.src}")`);
+  })).then(() => {
+    cielvernCity.setAttribute('data-ready', '');
+  }).catch(() => {
+    cityLoading = undefined;
+  });
+
+  if (!audio.paused && audio.readyState >= audio.HAVE_FUTURE_DATA &&
+      cielvernAlbum.contains(tracksBySource.get(audio.currentSrc))) {
+    cielvernCity.setAttribute('data-revealed', '');
+  }
+}
+
+audio.addEventListener('playing', syncCielvernCity);
 
 cielvernControl.addEventListener('click', () => {
   const track = tracksBySource.get(audio.src);
